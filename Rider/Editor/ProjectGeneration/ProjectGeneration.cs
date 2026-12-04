@@ -52,6 +52,8 @@ namespace Packages.Rider.Editor.ProjectGeneration
     public string ProjectDirectory { get; }
     public string ProjectDirectoryWithSlash { get; }
 
+    internal bool IsMSBuildCompilationPipelineEnabled { get; set; } = UnityVersionUtils.MSBuildCompilationPipelineEnabled;
+
     private readonly string m_ProjectName;
     private readonly IAssemblyNameProvider m_AssemblyNameProvider;
     private readonly IFileIO m_FileIOProvider;
@@ -142,7 +144,7 @@ namespace Packages.Rider.Editor.ProjectGeneration
     {
       SetupSupportedExtensions();
 
-      if (!UnityVersionUtils.MSBuildCompilationPipelineEnabled)
+      if (!IsMSBuildCompilationPipelineEnabled)
       {
         // TODO: on the rider side, make sure it never changes the csproj, since it's unity's responsibility,
         //  or at least call unity to regenerate the project files after it does
@@ -190,18 +192,20 @@ namespace Packages.Rider.Editor.ProjectGeneration
 
       // NOTE: this should match the project generation
       var projectLineRegex = new Regex(@"^Project\(""{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}""\) = ""[^""]*"", ""(.*\.csproj)""");
-      var solutionReader = m_FileIOProvider.GetReader(oldSolutionFile);
-      var solutionLine = solutionReader.ReadLine();
-      while (solutionLine != null)
+      using (var solutionReader = m_FileIOProvider.GetReader(oldSolutionFile))
       {
-        var match = projectLineRegex.Match(solutionLine);
-        if (match.Success)
+        var solutionLine = solutionReader.ReadLine();
+        while (solutionLine != null)
         {
-          var projectFile = Path.Combine(ProjectDirectory, match.Groups[1].Value);
-          m_FileIOProvider.DeleteFile(projectFile);
+          var match = projectLineRegex.Match(solutionLine);
+          if (match.Success)
+          {
+            var projectFile = Path.Combine(ProjectDirectory, match.Groups[1].Value);
+            m_FileIOProvider.DeleteFile(projectFile);
+          }
+
+          solutionLine = solutionReader.ReadLine();
         }
-      
-        solutionLine = solutionReader.ReadLine();
       }
 
       m_FileIOProvider.DeleteFile(oldSolutionFile);

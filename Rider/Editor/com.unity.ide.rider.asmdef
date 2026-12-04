@@ -27,6 +27,11 @@
         },
         {
             "name": "Unity",
+            "expression": "7000.0.0a23",
+            "define": "UNITY_7000_0_A23_OR_NEWER"
+        },
+        {
+            "name": "Unity",
             "expression": "2021.2.0a9",
             "define": "ROSLYN_ANALYZER_FIX"
         },

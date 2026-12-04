@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Compilation;
@@ -62,10 +63,73 @@ namespace Packages.Rider.Editor.ProjectGeneration
       return m_AllAssemblies;
     }
 
+#if UNITY_7000_0_A23_OR_NEWER
+    // Bee's compiler options are project-wide in Unity 7: unsafe code is always enabled, and the language
+    // version follows the API compatibility level. LanguageVersion has no public setter.
+    static ScriptCompilerOptions GetProjectWideCompilerOptions()
+    {
+      var apiCompatibilityLevel = PlayerSettings.GetApiCompatibilityLevel(UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget)));
+      var options = new ScriptCompilerOptions
+      {
+        AllowUnsafeCode = true,
+        ApiCompatibilityLevel = apiCompatibilityLevel,
+      };
+      typeof(ScriptCompilerOptions).GetProperty(nameof(ScriptCompilerOptions.LanguageVersion))?.SetValue(options, apiCompatibilityLevel == ApiCompatibilityLevel.NET ? "latest" : "9.0");
+      return options;
+    }
+#endif
+
     private static Assembly[] GetAssembliesByType(AssembliesType type)
     {
+#if UNITY_7000_0_A23_OR_NEWER
       // This is a very expensive Unity call...
+      var projectTarget = type == AssembliesType.Editor ? ProjectTarget.Editor
+        : type == AssembliesType.Player ? ProjectTarget.PlayerWithTestAssemblies
+        : ProjectTarget.Player;
+      var projects = CompilationPipeline.GetProjects(projectTarget);
+      var projectNames = new HashSet<string>(projects.Select(p => p.name));
+      var assemblies = new Assembly[projects.Length];
+      var compiledAssemblies = new Assembly[projects.Length];
+      var assemblyReferences = new Assembly[projects.Length][];
+      var compilerOptions = GetProjectWideCompilerOptions();
+      for (var i = 0; i < projects.Length; i++)
+      {
+        var project = projects[i];
+        var outputPath = type == AssembliesType.Editor
+          ? $@"Temp\Bin\Debug\{project.name}\"
+          : $@"Temp\Bin\Debug\{project.name}\Player\";
+        var flags = project.isEditorOnly ? AssemblyFlags.EditorAssembly : AssemblyFlags.None;
+        var firstSourceFile = project.sourceFileRelativePaths.FirstOrDefault();
+        var rootNamespace = firstSourceFile != null ? CompilationPipeline.GetAssemblyRootNamespaceFromScriptPath(firstSourceFile) : null;
+        assemblyReferences[i] = new Assembly[project.referencedProjects.Count(projectNames.Contains)];
+        assemblies[i] = new Assembly(project.name, outputPath, project.sourceFileRelativePaths, project.defines,
+          assemblyReferences[i], project.referencePaths, flags, compilerOptions, rootNamespace);
+        // References keep the compiled output path, as the CompilationPipeline's assemblies did
+        compiledAssemblies[i] = new Assembly(project.name, project.outputPath, project.sourceFileRelativePaths, project.defines,
+          assemblyReferences[i], project.referencePaths, flags, compilerOptions, rootNamespace);
+      }
+
+      // The references arrays are filled once all assemblies exist
+      var assembliesByName = new Dictionary<string, Assembly>();
+      for (var i = 0; i < projects.Length; i++)
+        assembliesByName[projects[i].name] = compiledAssemblies[i];
+
+      for (var i = 0; i < projects.Length; i++)
+      {
+        var j = 0;
+        foreach (var referencedProject in projects[i].referencedProjects)
+        {
+          if (assembliesByName.TryGetValue(referencedProject, out var referencedAssembly))
+            assemblyReferences[i][j++] = referencedAssembly;
+        }
+      }
+
+      return assemblies;
+#else
+      // This is a very expensive Unity call...
+#pragma warning disable CS0618 // GetAssemblies is obsolete in Unity 7
       var compilationPipelineAssemblies = CompilationPipeline.GetAssemblies(type);
+#pragma warning restore CS0618
       var assemblies = new Assembly[compilationPipelineAssemblies.Length];
       var i = 0;
       foreach (var compilationPipelineAssembly in compilationPipelineAssemblies)
@@ -93,6 +157,7 @@ namespace Packages.Rider.Editor.ProjectGeneration
       }
 
       return assemblies;
+#endif
     }
 
     public Assembly GetNamedAssembly(string name)
@@ -213,8 +278,18 @@ namespace Packages.Rider.Editor.ProjectGeneration
       var key = responseFilePath + ":" + (int) apiCompatibilityLevel;
       if (!m_ResponseFilesCache.TryGetValue(key, out var responseFileData))
       {
+#if UNITY_7000_0_A23_OR_NEWER
+        var systemReferenceDirectories = GetAllAssemblies()
+          .SelectMany(a => a.compiledAssemblyReferences)
+          .Select(Path.GetDirectoryName)
+          .Distinct()
+          .ToArray();
+#else
+#pragma warning disable CS0618 // GetSystemAssemblyDirectories is obsolete in Unity 7
         var systemReferenceDirectories =
           CompilationPipeline.GetSystemAssemblyDirectories(apiCompatibilityLevel);
+#pragma warning restore CS0618
+#endif
         responseFileData = CompilationPipeline.ParseResponseFile(
           responseFilePath,
           projectDirectory,

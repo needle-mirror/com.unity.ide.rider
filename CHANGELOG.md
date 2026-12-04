@@ -1,5 +1,9 @@
 # Code Editor Package for Rider
 
+## [3.1.2] - 2026-12-04
+
+- Fix obsolete API warnings for `CompilationPipeline.GetAssemblies` and `CompilationPipeline.GetSystemAssemblyDirectories` on Unity 7 by using `CompilationPipeline.GetProjects` instead.
+
 ## [3.1.1] - 2026-11-18
 
 - Switch to the SDK style project format for Unity 6.7+.
