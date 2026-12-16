@@ -15,6 +15,9 @@ namespace Packages.Rider.Editor.UnitTesting
   /// <summary>
   /// Is called by Rider Unity plugin via reflections
   /// </summary>
+#if UNITY_6000_5_OR_NEWER
+  [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] 
+#endif
   [UsedImplicitly]
   public static class RiderTestRunner
   {

@@ -6,6 +6,9 @@ using UnityEditor;
 
 namespace Packages.Rider.Editor.UnitTesting
 {
+#if UNITY_6000_5_OR_NEWER
+  [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
   internal class CallbackData : ScriptableSingleton<CallbackData>
   {
     /// <summary>

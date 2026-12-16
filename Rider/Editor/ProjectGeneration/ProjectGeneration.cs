@@ -12,6 +12,9 @@ using UnityEngine;
 
 namespace Packages.Rider.Editor.ProjectGeneration
 {
+#if UNITY_6000_5_OR_NEWER
+  [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] 
+#endif
   internal abstract class ProjectGeneration : IGenerator
   {
     private enum ScriptingLanguage

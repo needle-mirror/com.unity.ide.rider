@@ -9,6 +9,9 @@ namespace Packages.Rider.Editor
   /// teardown), so background work started from this package can shut down
   /// cleanly.
   /// </summary>
+#if UNITY_6000_5_OR_NEWER
+  [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
   // ReSharper disable once PartialTypeWithSinglePart
   public static partial class UnityCodeLifetime
   {

@@ -7,6 +7,9 @@ using Debug = UnityEngine.Debug;
 
 namespace Packages.Rider.Editor
 {
+#if UNITY_6000_5_OR_NEWER
+  [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] 
+#endif
   internal static class EditorPluginInterop
   {
     public static readonly string EditorPluginAssemblyNamePrefix = "JetBrains.Rider.Unity.Editor.Plugin.";

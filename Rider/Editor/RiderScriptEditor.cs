@@ -14,6 +14,9 @@ using OperatingSystemFamily = UnityEngine.OperatingSystemFamily;
 
 namespace Packages.Rider.Editor
 {
+#if UNITY_6000_5_OR_NEWER
+  [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] 
+#endif
   [InitializeOnLoad]
   internal class RiderScriptEditor : IExternalCodeEditor
   {
@@ -340,6 +343,12 @@ namespace Packages.Rider.Editor
       if (IsUnityScript(path))
       {
         return Path.Combine(GetBaseUnityDeveloperFolder(), "Projects/CSharp/Unity.CSharpProjects.gen.sln");
+      }
+
+      if (UnityVersionUtils.MSBuildCompilationPipelineEnabled)
+      {
+        var projectDir = Directory.GetParent(Application.dataPath);
+        return Path.Combine(projectDir.FullName, $"{projectDir.Name}.slnx");
       }
 
       var solutionFile = m_ProjectGeneration.SolutionFile();

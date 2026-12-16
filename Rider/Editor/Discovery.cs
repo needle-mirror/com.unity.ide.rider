@@ -11,6 +11,9 @@ namespace Packages.Rider.Editor
     CodeEditor.Installation[] PathCallback();
   }
 
+#if UNITY_6000_5_OR_NEWER
+  [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
   internal class Discovery : IDiscovery
   {
     public static readonly RiderPathLocator RiderPathLocator;

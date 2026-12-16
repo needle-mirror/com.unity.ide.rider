@@ -1,5 +1,10 @@
 # Code Editor Package for Rider
 
+## [3.1.3] - 2026-12-16
+
+- Fix files of local (`file:`) packages outside the Unity project showing as linked files in Rider with SDK-style C# projects (Unity 6.7+).
+- Fix "Open C# project" action for the MSBuild Compilation pipeline.
+
 ## [3.1.2] - 2026-12-04
 
 - Fix obsolete API warnings for `CompilationPipeline.GetAssemblies` and `CompilationPipeline.GetSystemAssemblyDirectories` on Unity 7 by using `CompilationPipeline.GetProjects` instead.

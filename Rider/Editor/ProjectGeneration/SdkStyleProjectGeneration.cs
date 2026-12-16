@@ -19,6 +19,7 @@ namespace Packages.Rider.Editor.ProjectGeneration
         .AppendLine("    <IntermediateOutputPath>$(BaseIntermediateOutputPath)</IntermediateOutputPath>")
         .AppendLine("    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>")
         .AppendLine("    <UseCommonOutputDirectory>true</UseCommonOutputDirectory>")
+        .AppendLine("    <SetLinkMetadataAutomatically>false</SetLinkMetadataAutomatically>")
         .AppendLine("  </PropertyGroup>")
         .AppendLine("  <Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk\" />");
     }
